@@ -1,0 +1,318 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" agent="meltsan_etl_1.2" version="24.7.17" type="device">
+  <diagram id="prod-dual-landing" name="1. Prod Debezium dual landing">
+    <mxGraphModel dx="1800" dy="1200" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2600" pageHeight="1500" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="title" value="&lt;b&gt;Production: Debezium hist dual landing (DataLake capture + mx-prod consumers)&lt;/b&gt;&lt;br&gt;Phase 1: hist-only Debezium in DataLake 886623862477 / mx-central-1 → Iceberg (Meltsan cols) and cross-account JDBC sink → DE Aurora full-column hist in 992886031090. Day/refs stay on existing DMS → Aurora router. Dashed = phase 2 day tables on Debezium. DMS hist Option B superseded for Meltsan." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=14;fontStyle=0;fontColor=#232F3E;" vertex="1" parent="1">
+          <mxGeometry x="20" y="10" width="2000" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="legend" value="&lt;b&gt;Legend&lt;/b&gt;&lt;br&gt;green border = new (proposed)&lt;br&gt;grey border = exists today&lt;br&gt;solid green = phase 1 hist CDC&lt;br&gt;dashed purple = phase 2 day on Debezium" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#999999;dashed=0;fontStyle=0;fontSize=10;align=left;verticalAlign=middle;spacing=6;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="2100" y="10" width="280" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- On-prem -->
+        <mxCell id="g-dc" value="DC Querétaro (on-prem)" style="points=[];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=1;container=0;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_corporate_data_center;strokeColor=#5A6C86;fillColor=none;verticalAlign=top;align=left;spacingLeft=30;fontColor=#5A6C86;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="20" y="100" width="300" height="560" as="geometry" />
+        </mxCell>
+
+        <mxCell id="pg-day" value="&lt;b&gt;PostgreSQL SPEI (prod)&lt;/b&gt;&lt;br&gt;sp_ord_pago / sp_ord_pago_rec&lt;br&gt;refs + catalogs&lt;br&gt;primary day path = DMS" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#DAE8FC;strokeColor=#336791;fontSize=10;fontColor=#1A1A1A;" vertex="1" parent="1">
+          <mxGeometry x="50" y="150" width="240" height="110" as="geometry" />
+        </mxCell>
+
+        <mxCell id="pg-hist" value="&lt;b&gt;sp_ord_pago_hist&lt;/b&gt;&lt;br&gt;~216 GB&lt;br&gt;hot updates ~ last 7 days&lt;br&gt;&lt;font color='#1B7F3B'&gt;phase 1 Debezium source&lt;/font&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#FFF2CC;strokeColor=#1B7F3B;fontSize=10;fontColor=#1A1A1A;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="300" width="240" height="110" as="geometry" />
+        </mxCell>
+
+        <mxCell id="dba-note" value="&lt;b&gt;DBA&lt;/b&gt;&lt;br&gt;hist-only publication + slot&lt;br&gt;heartbeat / signal tables&lt;br&gt;Q11 host / wal_level&lt;br&gt;bulk window for ~216 GB" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5A6C86;dashed=0;fontStyle=0;fontSize=10;align=left;verticalAlign=middle;spacing=6;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="50" y="450" width="240" height="100" as="geometry" />
+        </mxCell>
+
+        <mxCell id="phase2-note" value="&lt;b&gt;Phase 2 (dashed)&lt;/b&gt;&lt;br&gt;widen publication to day&lt;br&gt;tables + refs on Debezium" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C925D1;dashed=1;fontStyle=0;fontSize=10;align=left;verticalAlign=middle;spacing=6;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="50" y="570" width="240" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- Network -->
+        <mxCell id="tgw" value="hub-dc TGW&#xa;+ VPN" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#8C4FFF;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.transit_gateway;" vertex="1" parent="1">
+          <mxGeometry x="360" y="280" width="56" height="56" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tgw-lbl" value="&lt;b&gt;Network&lt;/b&gt;&lt;br&gt;prod DMS path exists&lt;br&gt;DataLake needs Q15 / Q15b&lt;br&gt;CIDRs to Enlace" style="text;html=1;align=center;fontSize=9;fontColor=#5A6C86;" vertex="1" parent="1">
+          <mxGeometry x="320" y="350" width="140" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- ========== PRODUCTION ACCOUNT ========== -->
+        <mxCell id="g-prod" value="Production account 992886031090 / mx-central-1 — day DMS + DE Aurora + Meltsan CSV" style="points=[];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=1;container=0;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_account;strokeColor=#5A6C86;fillColor=none;verticalAlign=top;align=left;spacingLeft=30;fontColor=#5A6C86;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="480" y="100" width="900" height="1280" as="geometry" />
+        </mxCell>
+
+        <!-- Day DMS path -->
+        <mxCell id="g-day" value="Day path (exists) — DMS → Aurora router" style="points=[];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=11;fontStyle=1;container=0;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_region;strokeColor=#5A6C86;fillColor=none;verticalAlign=top;align=left;spacingLeft=30;fontColor=#5A6C86;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="510" y="150" width="840" height="280" as="geometry" />
+        </mxCell>
+
+        <mxCell id="dms-day" value="DMS&#xa;full-load + CDC&#xa;day / refs&#xa;(NOT hist)" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#2E27AD;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=9;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.database_migration_service;" vertex="1" parent="1">
+          <mxGeometry x="560" y="210" width="64" height="64" as="geometry" />
+        </mxCell>
+
+        <mxCell id="aurora-router" value="Aurora&#xa;router" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#2E27AD;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.aurora;" vertex="1" parent="1">
+          <mxGeometry x="720" y="210" width="64" height="64" as="geometry" />
+        </mxCell>
+
+        <mxCell id="router-detail" value="&lt;b&gt;Aurora router (exists)&lt;/b&gt;&lt;br&gt;sp_ord_pago / _rec&lt;br&gt;refs + catalogs&lt;br&gt;pld_ordenes_dia (v1 fallback)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5A6C86;dashed=0;fontStyle=0;fontSize=10;align=left;verticalAlign=middle;spacing=6;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="820" y="200" width="200" height="90" as="geometry" />
+        </mxCell>
+
+        <mxCell id="glue" value="Glue&#xa;hourly" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#8C4FFF;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.glue;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="210" width="64" height="64" as="geometry" />
+        </mxCell>
+
+        <mxCell id="glue-detail" value="&lt;b&gt;Glue hourly (mx-prod)&lt;/b&gt;&lt;br&gt;RN R1–R4 from day + hist&lt;br&gt;reads router + Iceberg and/or&lt;br&gt;DE Aurora hist" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E9F7EF;strokeColor=#1B7F3B;dashed=0;fontStyle=0;fontSize=10;align=left;verticalAlign=middle;spacing=6;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="310" width="220" height="80" as="geometry" />
+        </mxCell>
+
+        <mxCell id="s3-csv" value="S3" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#7AA116;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.s3;" vertex="1" parent="1">
+          <mxGeometry x="1280" y="210" width="64" height="64" as="geometry" />
+        </mxCell>
+
+        <mxCell id="csv-detail" value="&lt;b&gt;Meltsan CSV (mx-prod)&lt;/b&gt;&lt;br&gt;layout 1.1 / 1.2&lt;br&gt;Meltsan reads here" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E9F7EF;strokeColor=#1B7F3B;dashed=0;fontStyle=0;fontSize=10;align=left;verticalAlign=middle;spacing=6;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="1220" y="310" width="160" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- DE Aurora hist landing -->
+        <mxCell id="g-aurora-hist" value="Hist landing B — DE Aurora full-column (JDBC / other teams)" style="points=[];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=11;fontStyle=1;container=0;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_region;strokeColor=#1B7F3B;fillColor=none;verticalAlign=top;align=left;spacingLeft=30;fontColor=#1B7F3B;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="510" y="460" width="840" height="420" as="geometry" />
+        </mxCell>
+
+        <mxCell id="pg-sink" value="MSK Connect&#xa;Postgres /&#xa;JDBC sink" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#8C4FFF;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=9;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.managed_streaming_for_kafka;" vertex="1" parent="1">
+          <mxGeometry x="560" y="540" width="64" height="64" as="geometry" />
+        </mxCell>
+
+        <mxCell id="pg-sink-note" value="&lt;b&gt;Cross-account apply&lt;/b&gt;&lt;br&gt;from DataLake MSK topics&lt;br&gt;(full-column hist events)&lt;br&gt;not DMS" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E9F7EF;strokeColor=#1B7F3B;dashed=0;fontStyle=0;fontSize=10;align=left;verticalAlign=middle;spacing=6;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="520" y="640" width="180" height="80" as="geometry" />
+        </mxCell>
+
+        <mxCell id="aurora-de" value="Aurora&#xa;DE hist" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#2E27AD;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.aurora;" vertex="1" parent="1">
+          <mxGeometry x="780" y="540" width="64" height="64" as="geometry" />
+        </mxCell>
+
+        <mxCell id="aurora-de-detail" value="&lt;b&gt;DE-owned Aurora PostgreSQL&lt;/b&gt;&lt;br&gt;sp_ord_pago_hist ALL columns&lt;br&gt;provisioned (router-like)&lt;br&gt;JDBC for Meltsan Glue + other teams&lt;br&gt;(SFTP-style / shared hist)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E9F7EF;strokeColor=#1B7F3B;dashed=0;fontStyle=0;fontSize=10;align=left;verticalAlign=middle;spacing=6;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="880" y="520" width="260" height="100" as="geometry" />
+        </mxCell>
+
+        <mxCell id="bulk-aurora" value="&lt;b&gt;Bulk while CDC runs&lt;/b&gt;&lt;br&gt;full-column ~216 GB&lt;br&gt;ON CONFLICT DO NOTHING&lt;br&gt;CDC wins" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E9F7EF;strokeColor=#1B7F3B;dashed=0;fontStyle=0;fontSize=10;align=center;verticalAlign=middle;spacing=6;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="780" y="680" width="200" height="80" as="geometry" />
+        </mxCell>
+
+        <mxCell id="jdbc-consumers" value="&lt;b&gt;Other JDBC consumers&lt;/b&gt;&lt;br&gt;grants + Secrets Manager only&lt;br&gt;reuse for SFTP / other apps" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5A6C86;dashed=0;fontStyle=0;fontSize=10;align=left;verticalAlign=middle;spacing=6;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="1080" y="650" width="220" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="meltsan" value="&lt;b&gt;Meltsan consumer&lt;/b&gt;&lt;br&gt;reads CSV from mx-prod" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5A6C86;dashed=0;fontStyle=0;fontSize=10;align=center;verticalAlign=middle;spacing=6;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="150" width="160" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- ========== DATALAKE ACCOUNT ========== -->
+        <mxCell id="g-dl" value="DataLake account 886623862477 / mx-central-1 — capture bus + Iceberg" style="points=[];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=1;container=0;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_account;strokeColor=#1B7F3B;fillColor=none;verticalAlign=top;align=left;spacingLeft=30;fontColor=#1B7F3B;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1440" y="100" width="1000" height="1280" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g-capture" value="Phase 1 capture — Debezium hist → MSK → sinks" style="points=[];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=11;fontStyle=1;container=0;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_region;strokeColor=#1B7F3B;fillColor=none;verticalAlign=top;align=left;spacingLeft=30;fontColor=#1B7F3B;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1470" y="150" width="940" height="520" as="geometry" />
+        </mxCell>
+
+        <mxCell id="dbz" value="MSK Connect&#xa;Debezium&#xa;hist only" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#8C4FFF;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=9;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.managed_streaming_for_kafka;" vertex="1" parent="1">
+          <mxGeometry x="1520" y="220" width="64" height="64" as="geometry" />
+        </mxCell>
+
+        <mxCell id="dbz-detail" value="&lt;b&gt;Debezium (phase 1)&lt;/b&gt;&lt;br&gt;sp_ord_pago_hist&lt;br&gt;snapshot.mode=no_data&lt;br&gt;full rows on bus;&lt;br&gt;Iceberg sink filters Meltsan cols" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E9F7EF;strokeColor=#1B7F3B;dashed=0;fontStyle=0;fontSize=10;align=left;verticalAlign=middle;spacing=6;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="1480" y="320" width="200" height="100" as="geometry" />
+        </mxCell>
+
+        <mxCell id="msk" value="Amazon&#xa;MSK" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#8C4FFF;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.managed_streaming_for_apache_kafka;" vertex="1" parent="1">
+          <mxGeometry x="1760" y="220" width="64" height="64" as="geometry" />
+        </mxCell>
+
+        <mxCell id="msk-detail" value="&lt;b&gt;MSK (shared bus)&lt;/b&gt;&lt;br&gt;topics meltsan.spei...&lt;br&gt;platform for Meltsan +&lt;br&gt;other projects later" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E9F7EF;strokeColor=#1B7F3B;dashed=0;fontStyle=0;fontSize=10;align=left;verticalAlign=middle;spacing=6;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="1720" y="320" width="180" height="80" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ice-sink" value="MSK Connect&#xa;Iceberg sink" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#8C4FFF;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=9;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.managed_streaming_for_kafka;" vertex="1" parent="1">
+          <mxGeometry x="2000" y="220" width="64" height="64" as="geometry" />
+        </mxCell>
+
+        <mxCell id="s3-ice" value="S3&#xa;Iceberg" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#7AA116;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.s3;" vertex="1" parent="1">
+          <mxGeometry x="2160" y="220" width="64" height="64" as="geometry" />
+        </mxCell>
+
+        <mxCell id="glue-cat" value="Glue&#xa;Catalog" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#8C4FFF;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.glue;" vertex="1" parent="1">
+          <mxGeometry x="2280" y="220" width="64" height="64" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ice-detail" value="&lt;b&gt;Iceberg hist (Meltsan cols)&lt;/b&gt;&lt;br&gt;meltsan_cdc_raw → fold later&lt;br&gt;append-only change events&lt;br&gt;bulk Meltsan cols while CDC runs" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E9F7EF;strokeColor=#1B7F3B;dashed=0;fontStyle=0;fontSize=10;align=left;verticalAlign=middle;spacing=6;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="2000" y="320" width="240" height="80" as="geometry" />
+        </mxCell>
+
+        <mxCell id="sm" value="Secrets&#xa;Manager" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#DD344C;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=9;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.secrets_manager;" vertex="1" parent="1">
+          <mxGeometry x="1520" y="460" width="56" height="56" as="geometry" />
+        </mxCell>
+
+        <mxCell id="sm-detail" value="&lt;b&gt;SM shells only&lt;/b&gt;&lt;br&gt;dbz + sink creds&lt;br&gt;(no values in docs)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5A6C86;dashed=0;fontStyle=0;fontSize=10;align=left;verticalAlign=middle;spacing=6;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="1600" y="450" width="160" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="bulk-ice" value="&lt;b&gt;Bulk → Iceberg&lt;/b&gt;&lt;br&gt;Meltsan columns only&lt;br&gt;S3 / Glue merge; CDC wins&lt;br&gt;prefer not via Kafka" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E9F7EF;strokeColor=#1B7F3B;dashed=0;fontStyle=0;fontSize=10;align=center;verticalAlign=middle;spacing=6;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="2000" y="440" width="220" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- Phase 2 dashed group -->
+        <mxCell id="g-phase2" value="Phase 2 / alternate — day tables on Debezium (dashed)" style="points=[];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=11;fontStyle=1;container=0;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_region;strokeColor=#C925D1;fillColor=none;verticalAlign=top;align=left;spacingLeft=30;fontColor=#C925D1;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="1470" y="700" width="940" height="280" as="geometry" />
+        </mxCell>
+
+        <mxCell id="dbz-day" value="MSK Connect&#xa;Debezium&#xa;day + refs" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#8C4FFF;strokeColor=#ffffff;dashed=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=9;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.managed_streaming_for_kafka;" vertex="1" parent="1">
+          <mxGeometry x="1520" y="780" width="64" height="64" as="geometry" />
+        </mxCell>
+
+        <mxCell id="phase2-detail" value="&lt;b&gt;Widen publication later&lt;/b&gt;&lt;br&gt;sp_ord_pago / _rec + refs + catalogs&lt;br&gt;same MSK bus → Iceberg (+ optional Aurora)&lt;br&gt;can retire or shrink day DMS path&lt;br&gt;not locked for first cutover" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C925D1;dashed=1;fontStyle=0;fontSize=10;align=left;verticalAlign=middle;spacing=6;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="1640" y="760" width="320" height="100" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ice-day" value="Iceberg&#xa;day tables" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#7AA116;strokeColor=#ffffff;dashed=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=9;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.s3;" vertex="1" parent="1">
+          <mxGeometry x="2040" y="780" width="56" height="56" as="geometry" />
+        </mxCell>
+
+        <!-- Edges: day DMS path -->
+        <mxCell id="e1" value="TLS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#545B64;dashed=0;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="pg-day" target="tgw">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="day DMS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#545B64;dashed=0;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tgw" target="dms-day">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#545B64;dashed=0;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="dms-day" target="aurora-router">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="JDBC" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#545B64;dashed=0;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="aurora-router" target="glue">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" value="hourly CSV" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#545B64;dashed=0;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="glue" target="s3-csv">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#545B64;dashed=0;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="s3-csv" target="meltsan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Edges: hist Debezium phase 1 -->
+        <mxCell id="e7" value="hist CDC phase 1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1B7F3B;dashed=0;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="pg-hist" target="tgw">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="340" y="355" />
+              <mxPoint x="340" y="308" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e8" value="Q15b DataLake" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1B7F3B;dashed=0;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tgw" target="dbz">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="388" y="180" />
+              <mxPoint x="1552" y="180" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e9" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1B7F3B;dashed=0;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="dbz" target="msk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1B7F3B;dashed=0;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="msk" target="ice-sink">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e11" value="Meltsan cols" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1B7F3B;dashed=0;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="ice-sink" target="s3-ice">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e12" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1B7F3B;dashed=0;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="s3-ice" target="glue-cat">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- MSK to Postgres sink (cross-account) -->
+        <mxCell id="e13" value="full-col topics cross-account" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1B7F3B;dashed=0;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="msk" target="pg-sink">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1792" y="580" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e14" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1B7F3B;dashed=0;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="pg-sink" target="aurora-de">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e15" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1B7F3B;dashed=0;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="aurora-de" target="jdbc-consumers">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Bulk arrows -->
+        <mxCell id="e16" value="bulk full cols" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1B7F3B;dashed=0;fontSize=9;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="pg-hist" target="bulk-aurora">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="170" y="720" />
+              <mxPoint x="880" y="720" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e17" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1B7F3B;dashed=0;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="bulk-aurora" target="aurora-de">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e18" value="bulk Meltsan cols" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1B7F3B;dashed=0;fontSize=9;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="pg-hist" target="bulk-ice">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="170" y="480" />
+              <mxPoint x="1460" y="480" />
+              <mxPoint x="1460" y="480" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e19" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1B7F3B;dashed=0;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="bulk-ice" target="s3-ice">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Glue reads hist -->
+        <mxCell id="e20" value="hist JDBC" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1B7F3B;dashed=0;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="aurora-de" target="glue">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="812" y="180" />
+              <mxPoint x="1132" y="180" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e21" value="hist Iceberg" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1B7F3B;dashed=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="s3-ice" target="glue">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2192" y="120" />
+              <mxPoint x="1132" y="120" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Phase 2 dashed edges -->
+        <mxCell id="e22" value="phase 2 day CDC" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#C925D1;dashed=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="pg-day" target="dbz-day">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="40" y="900" />
+              <mxPoint x="1552" y="900" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e23" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#C925D1;dashed=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="dbz-day" target="msk">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1552" y="250" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e24" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#C925D1;dashed=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="dbz-day" target="ice-day">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

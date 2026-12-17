@@ -1,0 +1,54 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: PoC Lambda merge for DMS CDC staging into Iceberg (Hist option A)
+
+Globals:
+  Function:
+    Timeout: 60
+    MemorySize: 512
+    Runtime: python3.12
+
+Parameters:
+  StagingBucketName:
+    Type: String
+    Default: poc-dms-staging
+
+Resources:
+  StagingBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Ref StagingBucketName
+
+  MergeFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: poc-dms-iceberg-merge
+      CodeUri: src/
+      Handler: handler.handler
+      Description: Merge DMS CDC CSV from staging into Iceberg warehouse
+      Environment:
+        Variables:
+          POC_STAGING_BUCKET: !Ref StagingBucketName
+          POC_CDC_PREFIX: cdc/spei/sp_ord_pago_hist/
+      Policies:
+        - S3ReadPolicy:
+            BucketName: !Ref StagingBucketName
+      Events:
+        StagingCsvCreated:
+          Type: S3
+          Properties:
+            Bucket: !Ref StagingBucket
+            Events: s3:ObjectCreated:*
+            Filter:
+              S3Key:
+                Rules:
+                  - Name: prefix
+                    Value: cdc/spei/sp_ord_pago_hist/
+                  - Name: suffix
+                    Value: .csv
+
+Outputs:
+  MergeFunctionArn:
+    Value: !GetAtt MergeFunction.Arn
+  StagingBucketName:
+    Value: !Ref StagingBucket

@@ -1,0 +1,16 @@
+{
+  "Records": [
+    {
+      "eventSource": "aws:s3",
+      "eventName": "ObjectCreated:Put",
+      "s3": {
+        "bucket": {
+          "name": "poc-dms-staging"
+        },
+        "object": {
+          "key": "cdc/spei/sp_ord_pago_hist/cdc_EXAMPLE.csv"
+        }
+      }
+    }
+  ]
+}

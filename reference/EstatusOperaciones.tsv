@@ -1,0 +1,25 @@
+Clave	Descripción
+A	Autorizada
+C	Capturada
+CA	Cancelada Adapter
+CL	Cancelada Local
+CN	Cancelada
+CR	Canc. Rechazada
+E	Enviada
+EA	Enviada Adapter
+EL	Eliminada
+EP	Exportación Poa
+L	Liberada
+PA	Pendiente Autorizar
+PL	Pendiente Liberar
+R	Recibida
+RA	Rechazada Adapter
+RB	Rechazada Banxico
+RL	Rechazada Local
+TA	Traspaso Autorizado
+TC	Traspaso Capturado
+TCL	Traspaso Cancelado
+TL	Traspaso Liberado
+TXC	Por Cancelar
+XC	Por Cancelar
+XX	Estado Temporal
