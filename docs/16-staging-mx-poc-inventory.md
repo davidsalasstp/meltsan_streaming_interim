@@ -4,7 +4,7 @@
 **Profile used (read + permission smoke):** `599790101024_staging-MeltsanDeveloper`  
 **Caller:** `AWSReservedSSO_staging-MeltsanDeveloper_145edf8eda39de32` / `david.salas@stpmex.com`  
 **PoC intent:** Debezium → MSK → (Iceberg and/or JDBC) with **synthetic** data; hist **Aurora target** provisioned by another team; DE/Infra provision “everything else.”  
-**Related:** [15](15-datalake-staging-account-request.md) (dedicated account ask — this PoC uses existing **org staging** instead). Identity ask E2E verify: [17](17-staging-meltsan-developer-iam-ask.md) (2026-12-11).
+**Related:** [15](15-datalake-staging-account-request.md) (dedicated account ask — this PoC uses existing **org staging** instead). Identity ask E2E verify: [17](17-staging-meltsan-developer-iam-ask.md) (2026-12-11). Config lock for Infra: [18](18-staging-poc-config-lock.md) + [`connectors/staging-poc/`](../connectors/staging-poc/).
 
 ---
 
@@ -214,6 +214,7 @@ Synthetic source `spei_poc` on `stp-staging-mx-central-1-spei-cdc-source`. Basti
 | Iceberg sink | Plugin **v4** OK for GlueCatalog. Needed `kafka-cluster:DescribeTransactionalId` + `AlterTransactionalId` on sink role. **Verified** Glue `meltsan_cdc_raw_poc.sp_ord_pago_hist` + parquet for CDC `id=3` (`POCTRACK0003`) |
 | Bastion S3 bootstrap pull | Failed until KMS key policy allowed bastion role Decrypt on PoC CMK |
 | Day-2 IAM | Ticket text ready in [17](17-staging-meltsan-developer-iam-ask.md); P1 applied, P2 Glue UDF carve-out still with Identity |
+| Config lock | [18](18-staging-poc-config-lock.md) — TG deltas + `monto` cutover; do not re-apply pre-PoC HCL without those changes |
 
 **Incremental snapshot (seed backfill):** after Debezium is RUNNING, insert into `public.debezium_signal` (see [`db/03_spei_poc_incremental_snapshot.sql`](../db/03_spei_poc_incremental_snapshot.sql)).
 
@@ -228,3 +229,4 @@ Synthetic source `spei_poc` on `stp-staging-mx-central-1-spei-cdc-source`. Basti
 | 2026-12-02 | Initial inventory and IAM gap analysis for staging Meltsan CDC PoC |
 | 2026-12-08 | Linked modules #104 + live #1347; documented PoC unit tree |
 | 2026-12-17 | §9 verification log: bootstrap, Debezium, JDBC secret, Iceberg plugin v4 |
+| 2026-12-17 | Linked [18](18-staging-poc-config-lock.md); dual landing verified |

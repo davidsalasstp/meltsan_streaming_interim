@@ -63,12 +63,15 @@ docs/
   14-prod-architecture-necessities.md  prod goals, dual landing, necessities, SFTP reuse
   15-datalake-staging-account-request.md  request: isolated DataLake staging account for CDC PoC
   16-staging-mx-poc-inventory.md  staging 599790101024 mx-central-1 inventory + IAM gaps for CDC PoC
+  17-staging-meltsan-developer-iam-ask.md  Identity: MeltsanDeveloper day-2 verify + Glue UDF P2
+  18-staging-poc-config-lock.md  Infra: lock proven Debezium/JDBC/Iceberg settings into TG
   diagrams/prod-mx-debezium-dual-landing.drawio  AWS architecture (hist dual landing)
   diagrams/sftp-meltsan-cdc-shared.drawio        SFTP Lucidchart + Meltsan CDC combined
   diagrams/interim-mx-prod-dms.drawio  historical interim DMS Option A/B
   other/Copy of SFTP _ Propuesta de Arquitectura.json  Lucidchart export (+ Meltsan CDC page)
   infra/                           Terragrunt + msk-connect module proposals for owners
 connectors/                        MSK Connect configs (Debezium SPEI generated, Iceberg sink, worker)
+connectors/staging-poc/            Proven staging PoC connector props (see doc 18)
 db/01_spei_prereqs.sql             DBA: discovery, publication, slot, initial-load signals
 glue/cdc_materialize.py            Job 1: change events → current-state tables (TABLES is the source of truth)
 glue/pld_ordenes_hourly_etl.py     Job 2: v1's job, rebuilt on the CDC tables

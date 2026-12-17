@@ -486,9 +486,16 @@ aws rds describe-db-cluster-parameters --db-cluster-parameter-group-name <pg-del
 
 ## Estado operativo (2026-12-17)
 
-PoC capture path is up (Debezium RUNNING; topic created). Dual-landing verify still needs:
+**Dual landing verified** (admin SSO for connector/IAM patches):
 
-- JDBC sink after secret fill (no more `FILL_IN_*` on `…-sm-jdbc-spei-historica`)
-- Iceberg Glue table after plugin v4 / task recovery
+| Path | Evidence |
+|------|----------|
+| Debezium | RUNNING; topic `meltsan.poc.spei.public.sp_ord_pago_hist` |
+| JDBC → `spei_historica` | Rows `POCTRACK0006/7/8` (secret filled; schemas + `pk.mode=record_value`) |
+| Iceberg → Glue/S3 | `meltsan_cdc_raw_poc.sp_ord_pago_hist` parquet for CDC `id=3` (`POCTRACK0003`); plugin v4 + transactional-id IAM |
 
-Until Identity finishes P2, day-2 verify/cleanup of Glue `meltsan*` still requires admin SSO for `glue:DeleteDatabase`. Copy the ticket block above if P1/P2 were not yet filed.
+Proven connector settings locked in [`connectors/staging-poc/`](../connectors/staging-poc/) + Infra apply deltas in [18](18-staging-poc-config-lock.md).
+
+**Still open for Identity (P2):** Parte 3 — Glue UDF carve-out. Until then, `glue:DeleteDatabase` on `meltsan*` needs admin SSO. Copy the Parte 3 ticket block above if not yet filed.
+
+**Still open for DE (optional):** re-include `monto` in JDBC whitelist after topic cutover — see [18](18-staging-poc-config-lock.md) §4.
