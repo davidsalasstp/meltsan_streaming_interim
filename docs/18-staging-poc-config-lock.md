@@ -27,6 +27,8 @@ File: `…/msk-connect/connector/dbz-spei-cdc-poc/terragrunt.hcl` → `connector
 
 Keep: `snapshot.mode=no_data`, slot/pub `dbz_meltsan_poc_hist`, hist-only `table.include.list`.
 
+Live PoC also uses `topic.prefix=meltsan.poc.spei.v2` (monto cutover; see §4). Terragrunt may still say `meltsan.poc.spei` — lock to **`meltsan.poc.spei.v2`** (or recreate the old topic cleanly before reverting).
+
 ---
 
 ## 2. JDBC — `msk-connect/connector/jdbc-spei-historica`
@@ -71,23 +73,24 @@ Ensure `iceberg.tables=meltsan_cdc_raw_poc.sp_ord_pago_hist` (or equivalent) is 
 
 ---
 
-## 4. `monto` — recommended approach (item 2)
+## 4. `monto` — cutover (done 2026-12-17)
 
-**Best long-term:** keep Debezium `decimal.handling.mode=double` (locked above) and **include `monto` in `fields.whitelist`** once the Kafka topic no longer contains older `string`-encoded events.
+**Locked:** Debezium `decimal.handling.mode=double` + JDBC `fields.whitelist` **includes `monto`**.
 
-Why not leave `string`? Confluent JDBC binds Connect STRING → Postgres `varchar` expression; target column is `numeric` → upsert fails.
+Why not `string`? Confluent JDBC binds Connect STRING → Postgres `varchar`; target column is `numeric` → upsert fails.
 
-**Clean cutover on the existing PoC topic:**
+**Applied (option A — bump prefix, no topic delete tool needed):**
 
-1. Confirm Debezium already runs with `decimal.handling.mode=double` and schemas enabled.
-2. Either:
-   - **A (preferred for PoC):** delete/recreate topic `meltsan.poc.spei.public.sp_ord_pago_hist` (or bump `topic.prefix`), recreate JDBC consumer offsets by connector recreate, re-signal incremental snapshot + a test INSERT; then add `monto` to whitelist; or
-   - **B (no topic delete):** keep `monto` out of whitelist until retention expires old partitions / all poison offsets are past; use `errors.tolerance=all` only as a temporary bridge (hides real failures).
-3. Re-verify: insert a row with a distinctive `clave_rastreo`, check `spei_historica.public.sp_ord_pago_hist.monto`.
+1. Debezium `topic.prefix` → `meltsan.poc.spei.v2` (fresh topic; only double-encoded events).
+2. JDBC + Iceberg `topics` → `meltsan.poc.spei.v2.public.sp_ord_pago_hist`; JDBC whitelist adds `monto`.
+3. Insert + incremental signal: [`db/04_spei_poc_monto_cutover_insert.sql`](../db/04_spei_poc_monto_cutover_insert.sql).
+4. **Verified:** `spei_historica.public.sp_ord_pago_hist` row `POCTRACK0009` with `monto=999.99`.
 
-**Do not use `precise` (bytes) for this JDBC path** unless the sink is also taught to decode decimal bytes — extra complexity for no PoC gain.
+Orphan topic `meltsan.poc.spei.public.sp_ord_pago_hist` can be deleted later (optional cleanup).
 
-**Prod DataLake / Iceberg-only path** may keep `string` if Job 1 casts explicitly; dual landing to Postgres should standardize on `double` (or a single typed contract) from day one.
+**Do not use `precise` (bytes)** for this JDBC path unless the sink decodes decimal bytes.
+
+**Prod DataLake / Iceberg-only** may keep `string` if Job 1 casts explicitly; dual landing to Postgres should standardize on `double` from day one.
 
 ---
 
@@ -113,3 +116,4 @@ Synthetic check: insert into `spei_poc.public.sp_ord_pago_hist`, confirm Iceberg
 | Date | Change |
 |------|--------|
 | 2026-12-17 | Initial lock from verified PoC; monto cutover options A/B |
+| 2026-12-17 | Monto cutover applied: topic.prefix `…v2`, whitelist includes monto; POCTRACK0009 verified |

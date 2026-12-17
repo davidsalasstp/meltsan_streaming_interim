@@ -3,6 +3,8 @@
 Proven settings from the Meltsan CDC staging PoC (2026-12-17).  
 Canonical for recreate; Infra should mirror these in `stp-infra-live` (see [docs/18](../../docs/18-staging-poc-config-lock.md)).
 
+Topic prefix is `meltsan.poc.spei.v2` after the monto cutover (`decimal.handling.mode=double` + JDBC whitelist includes `monto`).
+
 | File | Connector |
 |------|-----------|
 | `dbz-spei-cdc-poc.properties` | `…-mskc-dbz-spei-cdc-poc` |

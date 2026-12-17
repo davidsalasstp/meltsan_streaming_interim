@@ -491,11 +491,9 @@ aws rds describe-db-cluster-parameters --db-cluster-parameter-group-name <pg-del
 | Path | Evidence |
 |------|----------|
 | Debezium | RUNNING; topic `meltsan.poc.spei.public.sp_ord_pago_hist` |
-| JDBC → `spei_historica` | Rows `POCTRACK0006/7/8` (secret filled; schemas + `pk.mode=record_value`) |
-| Iceberg → Glue/S3 | `meltsan_cdc_raw_poc.sp_ord_pago_hist` parquet for CDC `id=3` (`POCTRACK0003`); plugin v4 + transactional-id IAM |
+| JDBC → `spei_historica` | Rows `POCTRACK0006/7/8`; monto cutover `POCTRACK0009` (`monto=999.99`) on topic `…v2…` |
+| Iceberg → Glue/S3 | `meltsan_cdc_raw_poc.sp_ord_pago_hist` parquet for CDC `id=3` (`POCTRACK0003`); plugin v4 + transactional-id IAM; topics on `…v2…` |
 
-Proven connector settings locked in [`connectors/staging-poc/`](../connectors/staging-poc/) + Infra apply deltas in [18](18-staging-poc-config-lock.md).
+Proven connector settings locked in [`connectors/staging-poc/`](../connectors/staging-poc/) + Infra apply deltas in [18](18-staging-poc-config-lock.md) (includes `topic.prefix=meltsan.poc.spei.v2` + `monto` in whitelist).
 
 **Still open for Identity (P2):** Parte 3 — Glue UDF carve-out. Until then, `glue:DeleteDatabase` on `meltsan*` needs admin SSO. Copy the Parte 3 ticket block above if not yet filed.
-
-**Still open for DE (optional):** re-include `monto` in JDBC whitelist after topic cutover — see [18](18-staging-poc-config-lock.md) §4.

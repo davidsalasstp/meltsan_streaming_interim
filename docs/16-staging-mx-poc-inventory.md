@@ -210,8 +210,9 @@ Synthetic source `spei_poc` on `stp-staging-mx-central-1-spei-cdc-source`. Basti
 | Debezium `…-mskc-dbz-spei-cdc-poc` | RUNNING; `snapshot.mode=no_data`; `publication.autocreate.mode=disabled` |
 | Topic `meltsan.poc.spei.public.sp_ord_pago_hist` | Created after live INSERT `id=3` (seed `id` 1–2 missed by design) |
 | JDBC secret `…-sm-jdbc-spei-historica` | Was `FILL_IN_*` password; reset `meltsan_cdc_sink` + secret on hist (2026-12-17) |
-| JDBC sink | **Verified** `POCTRACK0006/7/8` on `spei_historica.public.sp_ord_pago_hist`. Needed: secret fill; JSON `schemas.enable=true`; `pk.mode=record_value`; `fields.whitelist` (drop unwrap `__*` + `monto` until `decimal.handling.mode=double` is clean on the topic) |
-| Iceberg sink | Plugin **v4** OK for GlueCatalog. Needed `kafka-cluster:DescribeTransactionalId` + `AlterTransactionalId` on sink role. **Verified** Glue `meltsan_cdc_raw_poc.sp_ord_pago_hist` + parquet for CDC `id=3` (`POCTRACK0003`) |
+| JDBC sink | **Verified** `POCTRACK0006/7/8` then monto cutover `POCTRACK0009` (`monto=999.99`). Config: secret fill; JSON `schemas.enable=true`; `pk.mode=record_value`; `fields.whitelist` includes `monto` on topic `meltsan.poc.spei.v2.public.sp_ord_pago_hist` |
+| Iceberg sink | Plugin **v4** OK for GlueCatalog. Needed `kafka-cluster:DescribeTransactionalId` + `AlterTransactionalId` on sink role. **Verified** Glue `meltsan_cdc_raw_poc.sp_ord_pago_hist` + parquet for CDC `id=3` (`POCTRACK0003`); topics bumped to `…v2…` with Debezium |
+| Monto cutover | 2026-12-17: `topic.prefix=meltsan.poc.spei.v2` + whitelist `monto`; see [18](18-staging-poc-config-lock.md) §4 and [`db/04`](../db/04_spei_poc_monto_cutover_insert.sql) |
 | Bastion S3 bootstrap pull | Failed until KMS key policy allowed bastion role Decrypt on PoC CMK |
 | Day-2 IAM | Ticket text ready in [17](17-staging-meltsan-developer-iam-ask.md); P1 applied, P2 Glue UDF carve-out still with Identity |
 | Config lock | [18](18-staging-poc-config-lock.md) — TG deltas + `monto` cutover; do not re-apply pre-PoC HCL without those changes |
