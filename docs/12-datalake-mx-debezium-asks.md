@@ -48,7 +48,8 @@ flowchart LR
 
 ## 1. DBA (Enlace Financiero / `spei`)
 
-Share this doc. Script: [`db/01_spei_prereqs.sql`](../db/01_spei_prereqs.sql) — run **Part A** as written; for **Part B / C** narrow to hist (+ Debezium support tables) until phase 2.
+Share this doc. Script: [`db/01_spei_prereqs.sql`](../db/01_spei_prereqs.sql) — run **Part A** as written; for **Part B / C** narrow to hist (+ Debezium support tables) until phase 2.  
+**Staging dress rehearsal** (synthetic `spei_poc` only): [19](19-staging-dba-checklist.md).
 
 ### 1.1 Blocking answers
 

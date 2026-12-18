@@ -65,6 +65,7 @@ docs/
   16-staging-mx-poc-inventory.md  staging 599790101024 mx-central-1 inventory + IAM gaps for CDC PoC
   17-staging-meltsan-developer-iam-ask.md  Identity: MeltsanDeveloper day-2 verify + Glue UDF P2
   18-staging-poc-config-lock.md  Infra: lock proven Debezium/JDBC/Iceberg settings into TG
+  19-staging-dba-checklist.md  DBA: dress-rehearse Enlace hist asks on spei_poc (mx)
   diagrams/prod-mx-debezium-dual-landing.drawio  AWS architecture (hist dual landing)
   diagrams/sftp-meltsan-cdc-shared.drawio        SFTP Lucidchart + Meltsan CDC combined
   diagrams/interim-mx-prod-dms.drawio  historical interim DMS Option A/B
